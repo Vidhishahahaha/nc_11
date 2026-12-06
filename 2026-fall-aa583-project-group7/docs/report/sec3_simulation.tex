@@ -1,0 +1,398 @@
+% =====================================================================
+% Section 3: Simulation  (drop-in replacement for the empty Section 3)
+% Needs only standard packages: amsmath, amssymb (already used by the report).
+% Citation keys: replace \cite{kumar2015} / \cite{khalil2002} with the
+% report's own keys for references [1] and [2].
+% Equation numbers (5), (6), (9), (10), (26) refer to the current report.
+% Lines marked  % TODO  need a number from the MATLAB run.
+% =====================================================================
+
+\section{Simulation}
+
+\subsection{Simulation Scenarios}
+\label{sec:scenarios}
+
+We ran two groups of simulations. The first reproduces the four examples of
+Kumar et al.~\cite{kumar2015} to check that our implementation behaves like
+theirs. The second consists of assessment experiments that probe claims and
+gaps in the paper.
+
+\paragraph{Reproduction of the paper's examples.}
+Table~\ref{tab:scenarios} lists the four examples. Examples~5.1--5.3 use the
+point-mass model (5), and Example~7.1 uses the car-like model (6).
+
+\begin{itemize}
+  \item \textbf{Example 5.1 (parallel formation):} 10 point agents, no
+        obstacles. The swarm moves to the target as a cohesive group.
+  \item \textbf{Example 5.2 (emergent leader):} 20 point agents with a weaker
+        inter-agent repulsion and a randomized velocity gain for each agent.
+        The fastest agents lead the swarm.
+  \item \textbf{Example 5.3 (split and rejoin):} 15 point agents and 4
+        obstacles. The swarm splits around the obstacles and rejoins behind
+        them.
+  \item \textbf{Example 7.1 (tunnelling):} 10 car-like vehicles and 8
+        obstacles, two pairs of which overlap and form a narrow gap the
+        vehicles must pass through.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Scenarios reproduced from~\cite{kumar2015}. Target, start and
+obstacle coordinates are our measurements from the paper's figures
+(about $\pm 2$ units); all obstacles have radius $r_{O_k}=4.5$.}
+\label{tab:scenarios}
+\small
+\begin{tabular}{l c c c c l}
+\hline
+Example & Model & $n$ & $m$ & Target $(a,b)$ & Start centre \\
+\hline
+5.1 (Fig.~1) & point & 10 & 0 & $(72,120)$ & $(49,30)$ \\
+5.2 (Fig.~3) & point & 20 & 0 & $(79,120)$ & $(57,37)$ \\
+5.3 (Fig.~4) & point & 15 & 4 & $(47,120)$ & $(56,33)$ \\
+7.1 (Fig.~7) & car   & 10 & 8 & $(76,117)$ & $(54,40)$ \\
+\hline
+\end{tabular}
+
+\vspace{4pt}
+\begin{tabular}{l l}
+\hline
+Example & Obstacle centres $(o_{k1},o_{k2})$ \\
+\hline
+5.3 & $(19,78)$, $(49,79)$, $(71,70)$, $(97,83)$ \\
+7.1 & $(23,56)$, $(45,59)$, $(47,53)$, $(57,68)$, $(74,77)$, $(77,71)$, $(85,40)$, $(60,28)$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Scenarios of the MATLAB implementation.}
+The final MATLAB code runs five scenarios built from these examples
+(Table~\ref{tab:matlab_scenarios}). Two of them are new: a car swarm without
+obstacles, which isolates the effect of the nonholonomic kinematics, and a
+moving target.
+
+\begin{table}[h]
+\centering
+\caption{Scenarios of the MATLAB implementation.}
+\label{tab:matlab_scenarios}
+\small
+\begin{tabular}{l l l}
+\hline
+Scenario & Based on & Change \\
+\hline
+\texttt{point}        & Ex.~5.1 & none \\
+\texttt{point\_obs}   & Ex.~5.3 & none \\
+\texttt{point\_moving}& Ex.~5.1 & target $\mathbf{c}(t)=(72,120)+(0.3,0)\,t$, run to $t=120$ \\
+\texttt{car}          & Ex.~7.1 & obstacles removed \\
+\texttt{car\_obs}     & Ex.~7.1 & none \\
+\hline
+\end{tabular}
+\end{table}
+
+In \texttt{point\_moving} the controller is the static-target law evaluated at
+the current target position, i.e.\ (26) without the feed-forward term
+$\dot{\mathbf{c}}(t)$, and the run does not stop when the centroid first
+reaches the target. % TODO: if the team adds the feed-forward term, update this sentence.
+
+\paragraph{Assessment experiments.}
+Four further experiments test properties the paper does not establish.
+\begin{enumerate}
+  \item \textbf{Local minima.} Mirror-symmetric swarms with one or more
+        obstacles directly between the swarm and a target at $(0,100)$
+        (target radius 5, run to $t=600$). A potential-field controller can
+        only stop where attraction and repulsion cancel, and symmetry places
+        such a point on the axis. Four cases: one agent on the axis; three
+        agents with the middle one on the axis; six agents behind a wall of
+        three obstacles; and, as a control, the same six agents with a single
+        obstacle and no agent on the axis.
+  \item \textbf{Parameter sweep.} We ran Example~5.3 (seed 0) over the
+        full grid of $\beta \in \{10, 50, 200\}$,
+        $\lambda \in \{25, 100, 400\}$
+        and $\mu=\varphi \in \{0.0005, 0.001, 0.002\}$: 27 runs in
+        total. The grid brackets the paper's values ($\beta=50$,
+        $\lambda=100$, $\mu=0.001$) by a factor of 2 to 5 on each side.
+  \item \textbf{Final configuration.} The controller only drives the centroid
+        to the target. To see where individual agents end up, we ran
+        Examples~5.1 and~5.3 past arrival, until the swarm stops moving (up
+        to $t=600$).
+  \item \textbf{Gradient exactness.} The gradients printed in~\cite{kumar2015}
+        equal $\nabla_{\mathbf{x}_i} V$ only for uniform $\gamma_i$ and
+        symmetric $\beta_{ij}$. We ran Example~5.1 (seeds 0--4, $t\le 70$)
+        with the paper's gains, with random $\gamma_i \in [0.2, 5]$, and with
+        asymmetric $\beta_{ij} = 50\,U[0.2, 2]$, and checked whether $V(t)$
+        stays non-increasing.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Parameter Selection}
+\label{sec:parameters}
+
+\paragraph{Controller gains.}
+We use the gains stated in~\cite{kumar2015} (Table~\ref{tab:gains}). The
+paper's point-mass law is the controller (26) with
+$K=\mathrm{diag}(\mu_i,\varphi_i)$ and $\dot{\mathbf{c}}=\mathbf{0}$, that is
+$v_i=-\mu_i\,\partial V/\partial x_i$ and $w_i=-\varphi_i\,\partial V/\partial y_i$.
+
+\begin{table}[h]
+\centering
+\caption{Controller gains, as stated in~\cite{kumar2015}.}
+\label{tab:gains}
+\small
+\begin{tabular}{l c c c c c}
+\hline
+Example & $\alpha$ & $\gamma_i$ & $\beta_{ij}$ & $\lambda_{ik}$ & $\mu_i=\varphi_i$ \\
+\hline
+5.1 & 1 & 1 & 50 & --  & 0.001 \\
+5.2 & 1 & 1 & 10 & --  & $U[0.001,\,0.003]$ per agent \\
+5.3 & 1 & 1 & 50 & 100 & 0.001 \\
+7.1 & 1 & 1 & 50 & 100 & not used (cars use $\kappa_i$) \\
+\hline
+\end{tabular}
+\end{table}
+
+For the cars, every vehicle has $l=1$, $\eta=2$, $\epsilon_1=\epsilon_2=0.1$,
+$r_v=1.25$, $v_{\max}=1.8$ and $\chi=1$. The steering laws of~\cite{kumar2015}
+use the state-dependent gain
+\begin{equation}
+  \kappa_i = \frac{v_{\max}}{\chi + |\partial V/\partial x_i| + |\partial V/\partial y_i|},
+\end{equation}
+which keeps $|v_i| < v_{\max}$ and $|w_i| \le 2v_{\max}/\eta$.
+
+Three choices about the gains were ours:
+\begin{itemize}
+  \item In Example~5.2 the paper says ``$\varphi_i=\mu_i$ are randomized
+        between 0.001 to 0.003''. We draw one $\mu_i$ per agent and set
+        $\varphi_i=\mu_i$.
+  \item We keep $\gamma_i$ uniform and $\beta_{ij}$ symmetric, as in all the
+        paper's examples. Only then do the printed gradients equal
+        $\nabla_{\mathbf{x}_i} V$, so that $\dot V \le 0$ holds exactly
+        (experiment~4 tests what happens otherwise).
+  \item The sweep grid in experiment~2 is centred on the paper's values, so
+        that the paper's choice can be judged against its neighbours.
+\end{itemize}
+
+\paragraph{Geometry and initial conditions.}
+The paper gives no coordinates and states only that ``parameters and initial
+configurations are randomized''. We chose the following values.
+\begin{itemize}
+  \item \textbf{Target, start and obstacle positions}: measured from
+        Figs.~1, 3, 4 and~7 of~\cite{kumar2015} (Table~\ref{tab:scenarios}).
+        Obstacle centres and radii were measured from figure pixels, targets
+        and start points by eye; all are accurate to about $\pm 2$ units. In
+        Fig.~7 two pairs of obstacles overlap into single shapes, which we
+        split into two discs each.
+  \item \textbf{Agent radius} $r_a=1$ for point agents. For cars the paper
+        does not say which radius enters $Q_{ij}$ and $W_{ik}$; we use the
+        enclosing-circle radius $r_a=r_v=1.25$, the conservative choice for
+        collision avoidance.
+  \item \textbf{Target radius} $r_\tau=10$ in the reproductions. The MATLAB
+        scenarios use the stricter $r_\tau=r_a$, so arrival means the
+        centroid is within one agent radius of $\mathbf{c}$.
+  \item \textbf{Initial positions} are drawn uniformly in a disk around the
+        start centre, of radius $10\,r_a\sqrt{n}$ for Examples~5.1--5.2 and 30
+        for Examples~5.3 and~7.1, so that the spread matches the paper's
+        figures. A draw is rejected unless every $Q_{ij}>0$ and $W_{ik}>0$,
+        so every run starts in the domain $D$ of (10).
+  \item \textbf{Initial headings} of the cars are uniform in $[0, 2\pi)$.
+  \item \textbf{Random seed}: seed 0 for the reproductions and experiments;
+        the MATLAB scenarios load the initial states generated with seed 1.
+        Every scenario stores its seed, so each run can be repeated exactly.
+  \item \textbf{Run length}: at most $t=100$ (reproductions) or $t=300$
+        (MATLAB); runs normally end earlier on one of the events of
+        Section~\ref{sec:numerics}.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\subsection{Numerical Implementation}
+\label{sec:numerics}
+
+The simulator was written first in Python, as a reference, and then ported to
+MATLAB. The MATLAB code checks at start-up that $V$ and its gradient at $t=0$
+agree with the Python values to a relative error of $10^{-9}$.
+
+\paragraph{Solver.}
+The closed loop is integrated with an implicit BDF method (MATLAB
+\texttt{ode15s}, Python \texttt{solve\_ivp(method="BDF")}), relative
+tolerance $10^{-6}$, absolute tolerance $10^{-8}$ and maximum step 1; outputs
+are logged every $0.1$ time units. The repulsion terms $\beta_{ij}/Q_{ij}$ and
+$\lambda_{ik}/W_{ik}$ grow without bound near contact, which makes the car
+model stiff: on Example~7.1 the explicit Runge--Kutta solver (\texttt{ode45})
+took 87\,s against 4.4\,s for BDF, with the same final positions to
+$10^{-4}$. Examples~5.1--5.3 are not stiff, and both solvers give the same
+arrival times.
+
+\paragraph{Stopping events.}
+A run stops at the first of four events:
+\begin{itemize}
+  \item \textbf{arrival}: the centroid enters the target disk,
+        $\|\mathbf{x}_C-\mathbf{c}\| \le r_\tau$;
+  \item \textbf{collision}: two agent disks, or an agent and an obstacle,
+        touch (some $Q_{ij}\le 0$ or $W_{ik}\le 0$), i.e.\ the state leaves $D$;
+  \item \textbf{stall}: every agent's speed falls below $10^{-4}$ while the
+        centroid is still outside the target, which is how a local minimum of
+        $V$ shows up (Python only);
+  \item \textbf{time limit}.
+\end{itemize}
+
+\paragraph{Metrics.}
+For every run we record the minimum distance between agent centres, the
+minimum gap between an agent and an obstacle, the arrival time, the final
+distance of the centroid from $\mathbf{c}$, the peak agent speed, and whether
+$V(t)$ was non-increasing (no rise larger than $10^{-6}V(0)$).
+
+% ---------------------------------------------------------------------
+\subsection{Simulation Results}
+\label{sec:results}
+
+\paragraph{Reproduction of the paper's examples.}
+All four examples reach the target with no collisions, and $V(t)$ never
+increases (Table~\ref{tab:results}). The minimum distance between agents
+stays above the contact distance $2r_a$ (2 for point agents, 2.5 for cars).
+Example~5.1 arrives at $t\approx 60$, the end of the time axis of the
+paper's speed plot (Fig.~2b), and our speed profile matches that figure.
+
+\begin{table}[h]
+\centering
+\caption{Reproduction of the paper's examples (Python reference, seed 0,
+$r_\tau=10$).}
+\label{tab:results}
+\small
+\begin{tabular}{l c c c c c}
+\hline
+Example & Arrival $t$ & Min.\ agent dist. & Min.\ obstacle gap & Peak speed & $V$ non-incr. \\
+\hline
+5.1 & 59.4 & 4.69 & --   & 153  & yes \\
+5.2 & 37.7 & 3.12 & --   & 531  & yes \\
+5.3 & 43.9 & 3.58 & 1.09 & 134  & yes \\
+7.1 & 73.7 & 4.55 & 1.17 & 1.79 & yes \\
+\hline
+\end{tabular}
+\end{table}
+
+For point agents the speed peaks at $t=0$ (153 in Example~5.1) and falls below
+8 within half a time unit. Most of this peak comes from the cohesion term
+$\mu\gamma_i T(\mathbf{x})(x_i-x_C)$: the centroid starts about 100 units from
+the target, so $T\approx 5200$. The point model has no speed limit, so the peak
+is unrealistic for a vehicle but follows the equations exactly. The car model
+avoids it through $\kappa_i$: its peak speed of 1.79 stays below
+$v_{\max}=1.8$.
+
+\paragraph{MATLAB scenarios.}
+With the MATLAB settings (seed 1, $r_\tau=r_a$), the Python reference arrives
+at $t=115.3$ (\texttt{point}), 87.6 (\texttt{point\_obs}), 65.5
+(\texttt{car}) and 76.1 (\texttt{car\_obs}), all without collision and with
+$V$ non-increasing. % TODO: replace with the times printed by ./run_matlab.sh
+Arrival takes longer than in Table~\ref{tab:results} because the target disk
+is ten times smaller. In the seed-1 start two agents are only 2.2 apart, just
+outside contact, so repulsion dominates the first instant and the point-agent
+peak speed reaches about 5100.
+
+\paragraph{Local minima.}
+Symmetric swarms do get stuck (Table~\ref{tab:minima}). The control case, with
+no agent on the axis, splits around the obstacle and arrives. An agent stuck on
+the axis is at an unstable equilibrium: moving it $0.01$ off the axis still did
+not free it by $t=600$. So the stability of $V$ does not guarantee that the
+swarm reaches the target.
+
+\begin{table}[h]
+\centering
+\caption{Local-minimum experiments (target at $(0,100)$).}
+\label{tab:minima}
+\small
+\begin{tabular}{l l c}
+\hline
+Case & Outcome & Centroid distance to target \\
+\hline
+1 agent on axis               & not arrived by $t=600$ & 86.6 \\
+3 agents, middle on axis      & stall at $t=44$        & 76.6 \\
+6 agents behind 3-obstacle wall & stall at $t=256$     & 74.9 \\
+6 agents, 1 obstacle, none on axis & arrival at $t=154$ & 5.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Parameter sweep.}
+Tables~\ref{tab:sweep_time} and~\ref{tab:sweep_clear} summarize the 27 runs.
+\begin{itemize}
+  \item \textbf{$\mu$ only rescales time.} With $\varphi_i=\mu_i$ uniform,
+        doubling $\mu$ halves the arrival time and doubles the peak speed;
+        paths, distances and clearances are unchanged.
+  \item \textbf{$\beta$ sets the speed.} $\beta=200$ arrives about twice as
+        fast as $\beta=50$, but its peak speed rises from 134 to 339.
+        $\beta=10$ is about twice as slow; its unfinished runs were cut off
+        at $t=100$ while still moving, not stuck.
+  \item \textbf{$\lambda$ sets the clearance.} At $\beta=50$, the clearance
+        grows from 0.54 to 1.09 to 2.44 as $\lambda$ goes from 25 to 400, for
+        at most 7\% more time. Larger $\beta$ lowers the clearance slightly,
+        because agents push each other toward the obstacles.
+  \item The minimum agent distance is 3.58 in every run with $\beta\ge 50$:
+        the closest pair at $t=0$. Agents never came closer than they started.
+\end{itemize}
+The paper's values $\beta=50$, $\lambda=100$, $\mu=0.001$ lie in the middle of
+the grid: they arrive for every $\mu$ with a clearance of about one agent
+radius. This is a balanced choice, not an optimal one.
+
+\begin{table}[h]
+\centering
+\caption{Arrival time on Example~5.3 (``--'': not reached by $t=100$).}
+\label{tab:sweep_time}
+\small
+\begin{tabular}{c c c c c}
+\hline
+$\beta$ & $\lambda$ & $\mu=0.0005$ & $\mu=0.001$ & $\mu=0.002$ \\
+\hline
+10  & 25  & --   & --   & 53.5 \\
+10  & 100 & --   & --   & 50.5 \\
+10  & 400 & --   & 89.8 & 44.9 \\
+50  & 25  & 87.5 & 43.8 & 21.9 \\
+50  & 100 & 87.8 & \textbf{43.9} & 22.0 \\
+50  & 400 & 94.0 & 47.0 & 23.5 \\
+200 & 25  & 42.6 & 21.3 & 10.7 \\
+200 & 100 & 43.1 & 21.6 & 10.8 \\
+200 & 400 & 42.2 & 21.1 & 10.6 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Minimum obstacle clearance on Example~5.3 (the same for every $\mu$).}
+\label{tab:sweep_clear}
+\small
+\begin{tabular}{c c c c}
+\hline
+$\beta$ & $\lambda=25$ & $\lambda=100$ & $\lambda=400$ \\
+\hline
+10  & 0.83 & 1.78 & 3.84 \\
+50  & 0.54 & 1.09 & 2.44 \\
+200 & 0.51 & 0.94 & 1.77 \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Final configuration.}
+Run past arrival, the centroid converges to $\mathbf{c}$ (final error 0.003 in
+Example~5.1 and 0.002 in Example~5.3; the swarms stop at $t=272$ and $t=204$),
+and every agent ends inside the target disk (10/10 and 15/15), at most 7.9 and
+9.8 from the centroid. The agents settle in a ring held apart by $\beta$ and
+pulled together by $\gamma$. This agrees with Section~2.2.5: $V$ vanishes on
+the whole set $\bar{\mathbf{e}}=\mathbf{0}$, so the formation itself is not
+prescribed.
+
+\paragraph{Gradient exactness.}
+With the paper's gains and with random $\gamma_i$, $V(t)$ was non-increasing
+in all five runs. With asymmetric $\beta_{ij}$ it rose slightly in three of
+five runs, by at most $6.1\times10^{-4}\,V(0)$. Against finite differences, the
+printed gradient's relative error is $6\times10^{-9}$ for the paper's gains,
+$4\times10^{-2}$ for random $\gamma_i$ and $4\times10^{-4}$ for asymmetric
+$\beta_{ij}$. The paper's examples are therefore unaffected, but
+$\dot V\le 0$ is guaranteed only for uniform $\gamma_i$ and symmetric
+$\beta_{ij}$.
+
+\paragraph{Limitations.}
+The geometry is measured from figures and the starts are random, so arrival
+times can only be compared with the paper roughly. The start sampler only
+requires pairs to be more than $2r_a$ apart, so some seeds start two agents
+almost touching. Finally, the steering law keeps $|v_i|<v_{\max}$ and
+$|w_i|\le 2v_{\max}/\eta$, but the bound $\phi_{\max}=\tan^{-1}2$
+of~\cite{kumar2015} relates these two limits and does not bound the steering
+angle at every instant: when $v_i=0$ and $w_i\neq 0$ the car turns in place.
