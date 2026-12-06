@@ -1,0 +1,14 @@
+[project]
+name = "swarm-sim"
+version = "0.1.0"
+description = "Python prototype of the Kumar, Vanualailai & Sharma (2015) swarm simulator"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "matplotlib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
